@@ -55,7 +55,7 @@ The separate `models/openAIResponsesAdapter.ts` implements text-only requests to
 
 ## Model discovery
 
-The runtime exposes `discoverModels("openai")`, `discoverModels("xai")`, `discoverModels("gemini")`, `discoverModels("qwen")`, and `discoverModels("qwen-code")`. Discovery requires a configured provider key, uses the official provider base URL, rejects insecure remote URLs and redirects, enforces a timeout and response-size cap, and returns model IDs plus available rate-limit headers. Discovery does not automatically change the selected model. Check account access and compatibility before changing configuration.
+The runtime exposes `discoverModels("openai")`, `discoverModels("xai")`, `discoverModels("anthropic")`, `discoverModels("gemini")`, `discoverModels("qwen")`, and `discoverModels("qwen-code")`. OpenAI-compatible discovery uses the configured provider base URL; Anthropic discovery uses its native Models API with `x-api-key`, the API version header, bounded cursor pagination, a per-page timeout, and a 1 MiB response cap. It returns only provider-supplied model IDs and optional creation/display metadata. Discovery does not infer context windows, tool support, prices, or quality and does not automatically change the selected model. Check account access and compatibility before changing configuration.
 
 ## Telemetry
 
