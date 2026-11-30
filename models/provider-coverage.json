@@ -52,6 +52,8 @@
       ],
       "modelIds": "host-configured",
       "availability": "requires-valid-host-configuration",
+      "modelDiscovery": true,
+      "discoveryMode": "native-anthropic-models-api-bounded-pagination",
       "executionSettings": true
     },
     {
