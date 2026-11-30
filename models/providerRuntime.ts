@@ -101,7 +101,7 @@ export function createProviderRuntime(options: ProviderRuntimeOptions = {}): Pro
     models.push({
       provider: "anthropic", modelId: anthropicModel, taskKinds: [...taskKinds],
       supportsTools: false, supportsStructuredOutput: false,
-      supportedApiModes: ["anthropic-messages"], supportsModelDiscovery: false,
+      supportedApiModes: ["anthropic-messages"], supportsModelDiscovery: true,
       availability: "available", notes: "Text-only Anthropic Messages API adapter. Does not execute tools."
     });
     executors.set("anthropic\u0000" + anthropicModel, createAnthropicExecutor({
@@ -111,7 +111,7 @@ export function createProviderRuntime(options: ProviderRuntimeOptions = {}): Pro
     models.push({
       provider: "anthropic", modelId: anthropicModel || "unconfigured", taskKinds: [...taskKinds],
       supportsTools: false, supportsStructuredOutput: false,
-      supportedApiModes: ["anthropic-messages"], supportsModelDiscovery: false,
+      supportedApiModes: ["anthropic-messages"], supportsModelDiscovery: Boolean(anthropicKey),
       availability: "unconfigured",
       notes: "Set ANTHROPIC_API_KEY and AIFIAR_ANTHROPIC_MODEL to enable Anthropic Claude."
     });
