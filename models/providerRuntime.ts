@@ -224,8 +224,8 @@ export function createProviderRuntime(options: ProviderRuntimeOptions = {}): Pro
     executor,
     telemetry,
     settings,
-    discoverModels(provider: "openai" | "xai" | "qwen" | "qwen-code" | "gemini" | "local") {
-      if (provider === "gemini") {
+    discoverModels(provider: "openai" | "xai" | "anthropic" | "qwen" | "qwen-code" | "gemini" | "local") {
+      if (provider === "anthropic") {\n        if (!anthropicKey) throw new Error("Anthropic API credentials must be configured.");\n        return discoverAnthropicModels({ apiKey: anthropicKey, timeoutMs: settings.anthropic.timeoutMs, ...fetchOption });\n      }\n      if (provider === "gemini") {
         if (!geminiKey) throw new Error("Gemini API credentials must be configured.");
         return discoverGeminiModels({ apiKey: geminiKey, timeoutMs: settings.gemini.timeoutMs, ...fetchOption });
       }
