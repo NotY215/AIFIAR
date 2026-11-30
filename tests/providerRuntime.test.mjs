@@ -250,7 +250,7 @@ test("provider runtime applies configured execution limits to the selected API a
 
 test("provider runtime exposes Anthropic model discovery only with configured credentials", async () => {
   const missing = createProviderRuntime({ env: {} });
-  await assert.rejects(missing.discoverModels("anthropic"), /credentials/);
+  assert.throws(() => missing.discoverModels("anthropic"), /credentials/);
 
   let request;
   const runtime = createProviderRuntime({
