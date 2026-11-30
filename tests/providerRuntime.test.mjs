@@ -250,6 +250,7 @@ test("provider runtime applies configured execution limits to the selected API a
 
 test("provider runtime exposes Anthropic model discovery only with configured credentials", async () => {
   const missing = createProviderRuntime({ env: {} });
+  assert.equal(missing.registry.get("anthropic", "unconfigured")?.supportsModelDiscovery, false);
   assert.throws(() => missing.discoverModels("anthropic"), /credentials/);
 
   let request;
@@ -263,6 +264,7 @@ test("provider runtime exposes Anthropic model discovery only with configured cr
       }), { status: 200 });
     }
   });
+  assert.equal(runtime.registry.get("anthropic", "claude-configured")?.supportsModelDiscovery, true);
   const result = await runtime.discoverModels("anthropic");
   assert.equal(request.url, "https://api.anthropic.com/v1/models?limit=100");
   assert.equal(request.init.headers["x-api-key"], "anthropic-discovery-key");
