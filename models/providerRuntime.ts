@@ -4,7 +4,7 @@ import type { TaskExecutor } from "../core/orchestrator.js";
 import type { Task, TaskResult } from "../core/types.js";
 import { createOpenAIExecutor, createXAIExecutor, createOpenAICompatibleExecutor } from "./openaiCompatibleAdapter.js";
 import { createOpenAIResponsesExecutor } from "./openAIResponsesAdapter.js";
-import { createAnthropicExecutor } from "./anthropicAdapter.js";
+import { createAnthropicExecutor, discoverAnthropicModels } from "./anthropicAdapter.js";
 import { createGeminiExecutor, discoverGeminiModels } from "./geminiAdapter.js";
 import { InMemoryProviderTelemetry, type ProviderTelemetryEvent } from "./providerTelemetry.js";
 import { discoverModels as fetchModels, type ModelDiscoveryResult } from "./providerDiscovery.js";
@@ -21,7 +21,7 @@ export interface ProviderRuntime {
   configuredProviders: string[];
   telemetry: InMemoryProviderTelemetry;
   settings: Readonly<Record<RuntimeProvider, ReturnType<typeof resolveProviderExecutionSettings>>>;
-  discoverModels(provider: "openai" | "xai" | "qwen" | "qwen-code" | "gemini" | "local"): Promise<ModelDiscoveryResult>;
+  discoverModels(provider: "openai" | "xai" | "anthropic" | "qwen" | "qwen-code" | "gemini" | "local"): Promise<ModelDiscoveryResult>;
 }
 const taskKinds: ModelCapabilities["taskKinds"] = [
   "repository-analysis", "research", "planning", "coding", "review", "testing", "documentation", "general"
