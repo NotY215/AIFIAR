@@ -90,3 +90,77 @@ test("Anthropic adapter rejects mismatched provider/model selections without mak
   assert.equal(result.errors[0], "ADAPTER_MISMATCH");
   assert.equal(calls, 0);
 });
+
+import { discoverAnthropicModels } from "../dist/models/anthropicAdapter.js";
+
+test("Anthropic model discovery uses native auth, validates schema, and follows bounded cursors", async () => {
+  const calls = [];
+  const result = await discoverAnthropicModels({
+    apiKey: "discovery-secret",
+    maxModels: 3,
+    fetchImpl: async (url, init) => {
+      const parsed = new URL(String(url));
+      calls.push({ url: parsed, init });
+      assert.equal(parsed.pathname, "/v1/models");
+      assert.equal(init.method, "GET");
+      assert.equal(init.redirect, "error");
+      assert.equal(init.headers["x-api-key"], "discovery-secret");
+      assert.equal(init.headers["anthropic-version"], "2023-06-01");
+      if (calls.length === 1) {
+        assert.equal(parsed.searchParams.get("limit"), "3");
+        assert.equal(parsed.searchParams.has("after_id"), false);
+        return new Response(JSON.stringify({
+          data: [
+            { id: "claude-z", display_name: "Claude Z", created_at: "2025-01-01T00:00:00Z" },
+            { id: "claude-a", display_name: "Claude A", created_at: "2025-01-02T00:00:00Z" }
+          ],
+          has_more: true,
+          last_id: "cursor-1"
+        }), { status: 200 });
+      }
+      assert.equal(parsed.searchParams.get("after_id"), "cursor-1");
+      return new Response(JSON.stringify({
+        data: [{ id: "claude-m" }],
+        has_more: false
+      }), { status: 200 });
+    }
+  });
+  assert.equal(calls.length, 2);
+  assert.deepEqual(result.models.map(model => model.id), ["claude-a", "claude-m", "claude-z"]);
+  assert.equal(result.models.find(model => model.id === "claude-a").ownedBy, "Anthropic: Claude A");
+  assert.equal(result.models.find(model => model.id === "claude-a").created, 1735776000);
+  assert.equal(result.provider, "anthropic");
+  assert.equal(result.truncated, undefined);
+  assert.ok(!JSON.stringify(result).includes("discovery-secret"));
+});
+
+test("Anthropic model discovery rejects malformed cursors, invalid schemas, and auth failures", async () => {
+  await assert.rejects(discoverAnthropicModels({
+    apiKey: "key",
+    fetchImpl: async () => new Response(JSON.stringify({ data: [], has_more: true }), { status: 200 })
+  }), /cursor/);
+  await assert.rejects(discoverAnthropicModels({
+    apiKey: "key",
+    fetchImpl: async () => new Response(JSON.stringify({ models: [] }), { status: 200 })
+  }), /schema/);
+  await assert.rejects(discoverAnthropicModels({
+    apiKey: "key",
+    fetchImpl: async () => new Response("{}", { status: 401 })
+  }), /rejected credentials/);
+  await assert.rejects(discoverAnthropicModels({ apiKey: "key", maxPages: 21 }), /maxPages/);
+});
+
+test("Anthropic model discovery reports truncation when the page budget is exhausted", async () => {
+  let calls = 0;
+  const result = await discoverAnthropicModels({
+    apiKey: "key",
+    maxPages: 1,
+    fetchImpl: async () => {
+      calls++;
+      return new Response(JSON.stringify({ data: [{ id: "claude-one" }], has_more: true, last_id: "next" }), { status: 200 });
+    }
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.truncated, true);
+  assert.deepEqual(result.models.map(model => model.id), ["claude-one"]);
+});
