@@ -247,3 +247,28 @@ test("provider runtime applies configured execution limits to the selected API a
   assert.equal(calls.length, 1);
   assert.equal(calls[0].body.max_tokens, 4_096);
 });
+
+test("provider runtime exposes Anthropic model discovery only with configured credentials", async () => {
+  const missing = createProviderRuntime({ env: {} });
+  assert.equal(missing.registry.get("anthropic", "unconfigured")?.supportsModelDiscovery, false);
+  assert.throws(() => missing.discoverModels("anthropic"), /credentials/);
+
+  let request;
+  const runtime = createProviderRuntime({
+    env: { ANTHROPIC_API_KEY: "anthropic-discovery-key", AIFIAR_ANTHROPIC_MODEL: "claude-configured" },
+    fetchImpl: async (url, init) => {
+      request = { url: String(url), init };
+      return new Response(JSON.stringify({
+        data: [{ id: "claude-discovered", display_name: "Claude Discovered", created_at: "2025-02-01T00:00:00Z" }],
+        has_more: false
+      }), { status: 200 });
+    }
+  });
+  assert.equal(runtime.registry.get("anthropic", "claude-configured")?.supportsModelDiscovery, true);
+  const result = await runtime.discoverModels("anthropic");
+  assert.equal(request.url, "https://api.anthropic.com/v1/models?limit=100");
+  assert.equal(request.init.headers["x-api-key"], "anthropic-discovery-key");
+  assert.equal(result.provider, "anthropic");
+  assert.deepEqual(result.models.map(model => model.id), ["claude-discovered"]);
+  assert.ok(!JSON.stringify(result).includes("anthropic-discovery-key"));
+});

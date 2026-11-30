@@ -252,3 +252,125 @@ export function createAnthropicExecutor(config: AnthropicAdapterConfig): TaskExe
     }
   };
 }
+
+export interface AnthropicModelDiscoveryOptions {
+  apiKey: string;
+  timeoutMs?: number;
+  maxModels?: number;
+  maxPages?: number;
+  fetchImpl?: typeof fetch;
+}
+
+export async function discoverAnthropicModels(
+  options: AnthropicModelDiscoveryOptions
+): Promise<import("./providerDiscovery.js").ModelDiscoveryResult> {
+  if (typeof options.apiKey !== "string" || !options.apiKey.trim()) {
+    throw new Error("Anthropic API key is required for model discovery.");
+  }
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const maxModels = options.maxModels ?? 500;
+  const maxPages = options.maxPages ?? 5;
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 60_000) {
+    throw new Error("timeoutMs must be between 1000 and 60000.");
+  }
+  if (!Number.isInteger(maxModels) || maxModels < 1 || maxModels > 2000) {
+    throw new Error("maxModels must be between 1 and 2000.");
+  }
+  if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 20) {
+    throw new Error("maxPages must be between 1 and 20.");
+  }
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const models: import("./providerDiscovery.js").DiscoveredModel[] = [];
+  let afterId: string | undefined;
+  let truncated = false;
+
+  for (let page = 0; page < maxPages && models.length < maxModels; page++) {
+    const url = new URL("https://api.anthropic.com/v1/models");
+    url.searchParams.set("limit", String(Math.min(100, maxModels - models.length)));
+    if (afterId) url.searchParams.set("after_id", afterId);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetchImpl(url, {
+        method: "GET",
+        redirect: "error",
+        signal: controller.signal,
+        headers: {
+          "x-api-key": options.apiKey,
+          "anthropic-version": "2023-06-01",
+          accept: "application/json"
+        }
+      });
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("Anthropic rejected credentials or model-list permissions.");
+      }
+      if (!response.ok) throw new Error("Anthropic model discovery failed with HTTP " + response.status + ".");
+      if (!response.body) throw new Error("Anthropic model discovery returned an empty response body.");
+
+      const reader = response.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (true) {
+          const part = await reader.read();
+          if (part.done) break;
+          total += part.value.byteLength;
+          if (total > 1024 * 1024) {
+            await reader.cancel();
+            throw new Error("Anthropic model discovery response exceeded 1 MiB.");
+          }
+          chunks.push(part.value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const bytes = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+
+      let parsed: unknown;
+      try { parsed = JSON.parse(new TextDecoder().decode(bytes)); }
+      catch { throw new Error("Anthropic model discovery returned invalid JSON."); }
+      if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as Record<string, unknown>).data)) {
+        throw new Error("Anthropic model discovery returned an unsupported list schema.");
+      }
+      const payload = parsed as { data: unknown[]; has_more?: unknown; last_id?: unknown };
+      for (const item of payload.data) {
+        if (!item || typeof item !== "object") continue;
+        const model = item as Record<string, unknown>;
+        if (typeof model.id !== "string" || !model.id.trim()) continue;
+        const createdAt = typeof model.created_at === "string" ? Date.parse(model.created_at) : NaN;
+        models.push({
+          id: model.id,
+          ...(Number.isFinite(createdAt) ? { created: Math.floor(createdAt / 1000) } : {}),
+          ...(typeof model.display_name === "string" ? { displayName: model.display_name.slice(0, 120) } : {})
+        });
+        if (models.length >= maxModels) break;
+      }
+
+      if (payload.has_more !== true) {
+        afterId = undefined;
+        break;
+      }
+      if (typeof payload.last_id !== "string" || !payload.last_id || payload.last_id.length > 256) {
+        throw new Error("Anthropic model discovery pagination cursor is invalid.");
+      }
+      if (payload.last_id === afterId) throw new Error("Anthropic model discovery pagination did not advance.");
+      afterId = payload.last_id;
+      if (page === maxPages - 1 || models.length >= maxModels) truncated = true;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  models.sort((a, b) => a.id.localeCompare(b.id));
+  const unique = models.filter((model, index) => index === 0 || model.id !== models[index - 1]?.id);
+  return {
+    provider: "anthropic",
+    models: unique,
+    fetchedAt: new Date().toISOString(),
+    ...(truncated ? { truncated: true } : {})
+  };
+}

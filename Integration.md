@@ -15,7 +15,7 @@ This guide separates provider-specific setup from AIFIAR's shared rules. It comp
 
 ### Anthropic / Claude
 - **Instructions:** models/anthropic/INSTRUCTIONS.md and languages/<language>/anthropic/INSTRUCTIONS.md for coding. Connect repository/tools separately from any project prompt.
-- **Runtime:** native Anthropic Messages API with API-key and version headers. Do not assume OpenAI request/response shapes. Verify model IDs, content blocks, token limits, usage, rate limits, and features against official docs.
+- **Runtime:** native Anthropic Messages API with API-key and version headers, plus bounded paginated model discovery through `GET /v1/models`. Discovery returns provider-supplied model IDs and optional creation/display metadata only; it does not infer context windows, tool support, pricing, or model quality. Do not assume OpenAI request/response shapes. Verify model IDs, content blocks, token limits, usage, rate limits, and features against official docs.
 - **Rules:** distinguish refusal, truncation, API errors, and successful text. Current adapter is text-oriented and does not enable Anthropic tools.
 
 ### Google Gemini

@@ -2,12 +2,14 @@ export interface DiscoveredModel {
   id: string;
   created?: number;
   ownedBy?: string;
+  displayName?: string;
 }
 export interface ModelDiscoveryResult {
   provider: string;
   models: DiscoveredModel[];
   fetchedAt: string;
   rateLimit?: { limit?: number; remaining?: number; reset?: string };
+  truncated?: boolean;
 }
 export interface ModelDiscoveryOptions {
   provider: string;

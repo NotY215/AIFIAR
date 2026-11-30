@@ -4,7 +4,7 @@ import type { TaskExecutor } from "../core/orchestrator.js";
 import type { Task, TaskResult } from "../core/types.js";
 import { createOpenAIExecutor, createXAIExecutor, createOpenAICompatibleExecutor } from "./openaiCompatibleAdapter.js";
 import { createOpenAIResponsesExecutor } from "./openAIResponsesAdapter.js";
-import { createAnthropicExecutor } from "./anthropicAdapter.js";
+import { createAnthropicExecutor, discoverAnthropicModels } from "./anthropicAdapter.js";
 import { createGeminiExecutor, discoverGeminiModels } from "./geminiAdapter.js";
 import { InMemoryProviderTelemetry, type ProviderTelemetryEvent } from "./providerTelemetry.js";
 import { discoverModels as fetchModels, type ModelDiscoveryResult } from "./providerDiscovery.js";
@@ -21,7 +21,7 @@ export interface ProviderRuntime {
   configuredProviders: string[];
   telemetry: InMemoryProviderTelemetry;
   settings: Readonly<Record<RuntimeProvider, ReturnType<typeof resolveProviderExecutionSettings>>>;
-  discoverModels(provider: "openai" | "xai" | "qwen" | "qwen-code" | "gemini" | "local"): Promise<ModelDiscoveryResult>;
+  discoverModels(provider: "openai" | "xai" | "anthropic" | "qwen" | "qwen-code" | "gemini" | "local"): Promise<ModelDiscoveryResult>;
 }
 const taskKinds: ModelCapabilities["taskKinds"] = [
   "repository-analysis", "research", "planning", "coding", "review", "testing", "documentation", "general"
@@ -101,7 +101,7 @@ export function createProviderRuntime(options: ProviderRuntimeOptions = {}): Pro
     models.push({
       provider: "anthropic", modelId: anthropicModel, taskKinds: [...taskKinds],
       supportsTools: false, supportsStructuredOutput: false,
-      supportedApiModes: ["anthropic-messages"], supportsModelDiscovery: false,
+      supportedApiModes: ["anthropic-messages"], supportsModelDiscovery: true,
       availability: "available", notes: "Text-only Anthropic Messages API adapter. Does not execute tools."
     });
     executors.set("anthropic\u0000" + anthropicModel, createAnthropicExecutor({
@@ -111,7 +111,7 @@ export function createProviderRuntime(options: ProviderRuntimeOptions = {}): Pro
     models.push({
       provider: "anthropic", modelId: anthropicModel || "unconfigured", taskKinds: [...taskKinds],
       supportsTools: false, supportsStructuredOutput: false,
-      supportedApiModes: ["anthropic-messages"], supportsModelDiscovery: false,
+      supportedApiModes: ["anthropic-messages"], supportsModelDiscovery: Boolean(anthropicKey),
       availability: "unconfigured",
       notes: "Set ANTHROPIC_API_KEY and AIFIAR_ANTHROPIC_MODEL to enable Anthropic Claude."
     });
@@ -224,7 +224,11 @@ export function createProviderRuntime(options: ProviderRuntimeOptions = {}): Pro
     executor,
     telemetry,
     settings,
-    discoverModels(provider: "openai" | "xai" | "qwen" | "qwen-code" | "gemini" | "local") {
+    discoverModels(provider: "openai" | "xai" | "anthropic" | "qwen" | "qwen-code" | "gemini" | "local") {
+      if (provider === "anthropic") {
+        if (!anthropicKey) throw new Error("Anthropic API credentials must be configured.");
+        return discoverAnthropicModels({ apiKey: anthropicKey, timeoutMs: settings.anthropic.timeoutMs, ...fetchOption });
+      }
       if (provider === "gemini") {
         if (!geminiKey) throw new Error("Gemini API credentials must be configured.");
         return discoverGeminiModels({ apiKey: geminiKey, timeoutMs: settings.gemini.timeoutMs, ...fetchOption });
