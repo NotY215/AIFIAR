@@ -80,7 +80,7 @@ See [the architecture guide](docs/architecture.md) and [the workflow guide](docs
 | `models/providerRuntime.ts` | Environment-driven registry and dispatch for OpenAI, xAI, Anthropic, Qwen, and Qwen Code |
 | `models/qwen/` | General Qwen analysis, reading, research, and evidence-checking instructions |
 | `models/qwen-code/` | Qwen Code full-scope coding, integration, and verification instructions |
-| `models/providerDiscovery.ts` | Bounded model discovery for OpenAI-compatible provider endpoints |
+| `models/providerDiscovery.ts` | Bounded OpenAI-compatible model discovery; Anthropic uses its native paginated Models API |
 | `models/providerTelemetry.ts` | Bounded in-memory latency, outcome, token, and rate-limit telemetry |
 | `core/repositoryMemory.ts` | Durable repository-aware memory with freshness checks and symbol search |
 | `core/repositoryContext.ts` | Bounded task-specific source context with hash references and redaction |
