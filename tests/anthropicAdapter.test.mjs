@@ -127,7 +127,7 @@ test("Anthropic model discovery uses native auth, validates schema, and follows 
   });
   assert.equal(calls.length, 2);
   assert.deepEqual(result.models.map(model => model.id), ["claude-a", "claude-m", "claude-z"]);
-  assert.equal(result.models.find(model => model.id === "claude-a").ownedBy, "Anthropic: Claude A");
+  assert.equal(result.models.find(model => model.id === "claude-a").displayName, "Claude A");
   assert.equal(result.models.find(model => model.id === "claude-a").created, 1735776000);
   assert.equal(result.provider, "anthropic");
   assert.equal(result.truncated, undefined);
