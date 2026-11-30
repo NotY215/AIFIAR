@@ -345,7 +345,7 @@ export async function discoverAnthropicModels(
         models.push({
           id: model.id,
           ...(Number.isFinite(createdAt) ? { created: Math.floor(createdAt / 1000) } : {}),
-          ...(typeof model.display_name === "string" ? { ownedBy: "Anthropic: " + model.display_name.slice(0, 120) } : {})
+          ...(typeof model.display_name === "string" ? { displayName: model.display_name.slice(0, 120) } : {})
         });
         if (models.length >= maxModels) break;
       }
