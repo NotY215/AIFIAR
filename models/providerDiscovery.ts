@@ -2,6 +2,7 @@ export interface DiscoveredModel {
   id: string;
   created?: number;
   ownedBy?: string;
+  displayName?: string;
 }
 export interface ModelDiscoveryResult {
   provider: string;
