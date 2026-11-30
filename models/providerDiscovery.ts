@@ -8,6 +8,7 @@ export interface ModelDiscoveryResult {
   models: DiscoveredModel[];
   fetchedAt: string;
   rateLimit?: { limit?: number; remaining?: number; reset?: string };
+  truncated?: boolean;
 }
 export interface ModelDiscoveryOptions {
   provider: string;
