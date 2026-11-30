@@ -149,7 +149,8 @@ A checked item indicates that the framework helper or orchestration logic exists
 - [x] Implement and test the Anthropic and Gemini runtime adapters before advertising those providers as selectable.
 - [x] Implement a text-only generic local/self-hosted OpenAI-compatible runtime adapter with loopback HTTP restriction, HTTPS for remote endpoints, explicit remote key, mocked tests, and bounded model discovery.
 - [x] Add bounded Gemini model discovery and capability tests for models advertising generateContent support.
-- [ ] Add verified model metadata discovery and capability tests for every remaining runtime, including schema, context, tools, limits, and usage behavior.
+- [x] Add bounded, paginated Anthropic Models API discovery with native authentication, response/cursor validation, request/body bounds, and runtime wiring tests. This reports provider-supplied IDs and optional creation/display metadata only.
+- [ ] Complete verified model metadata discovery and capability tests for the other runtimes, including schema, context, tools, limits, and usage behavior; do not infer unavailable metadata.
 
 ## Remaining Phase 0-5 work that needs a real host or external evidence
 
