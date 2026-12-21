@@ -20,7 +20,7 @@
     "connector:remote": "node dist/connectors/remote/httpServer.js"
   },
   "devDependencies": {
-    "typescript": "^5.8.3",
+    "typescript": "^7.1.2",
     "@types/node": "^26.6.6"
   },
   "engines": {
